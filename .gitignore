@@ -34,3 +34,12 @@ build/
 
 ### files ###
 build-blog-platform.pdf
+
+### env ###
+.env
+.env.*
+!.env.example
+
+### uploads ###
+backend/storage/
+.neon
