@@ -2,10 +2,10 @@
 package com.amonlsantos.rolo_futil.domain.entities;
 
 import com.amonlsantos.rolo_futil.domain.PostStatus;
+import com.amonlsantos.rolo_futil.domain.TmdbType;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.sql.Blob;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Objects;
@@ -18,7 +18,10 @@ import java.util.UUID;
 @Getter
 @Setter
 @Builder
-@Table(name = "posts")
+@Table(name = "posts", indexes = {
+        @Index(name = "idx_posts_status_sequence", columnList = "status, sequence_number"),
+        @Index(name = "idx_posts_status_published_at", columnList = "status, published_at")
+})
 public class Post {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -48,11 +51,24 @@ public class Post {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    @Column(nullable = false)
-    private Blob thumbnail;
+    /** Número do "rolo": dado na 1ª publicação, nunca muda (despublicar mantém; excluir deixa buraco). */
+    @Column(unique = true)
+    private Integer sequenceNumber;
 
-    @Column(nullable = false)
-    private byte[] mediaPoster;
+    /** Data da 1ª publicação. */
+    private LocalDateTime publishedAt;
+
+    /** Pôster: chave das imagens no storage (ver PosterService). Null = sem pôster. */
+    private String posterKey;
+
+    /** Origem do pôster no TMDB, só para referência. Null quando veio de upload. */
+    @Enumerated(EnumType.STRING)
+    private TmdbType tmdbType;
+
+    private Integer tmdbId;
+
+    /** Temporada (séries). */
+    private Integer seasonNumber;
 
     @ManyToMany
     @JoinTable(
@@ -90,6 +106,11 @@ public class Post {
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
 

@@ -1,6 +1,7 @@
 package com.amonlsantos.rolo_futil.domain.dtos;
 
 import com.amonlsantos.rolo_futil.domain.PostStatus;
+import com.amonlsantos.rolo_futil.domain.TmdbType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,5 +26,14 @@ public class PostDto {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private PostStatus status;
+    /** Número do rolo (#N); null enquanto nunca publicado. */
+    private Integer sequenceNumber;
+    private LocalDateTime publishedAt;
+    /** Pôster 780px (página do post) e 300px (card); null sem pôster. */
+    private String posterUrl;
+    private String posterThumbUrl;
+    private TmdbType tmdbType;
+    private Integer tmdbId;
+    private Integer seasonNumber;
 }
 
