@@ -1,37 +1,55 @@
-import { Component, OnInit } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
+import { Component, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PostService } from '../../../core/services/post.service';
+import { PostEditorService } from '../../../core/services/post-editor.service';
 import { PostCardComponent } from '../../../shared/components/public/post-card/post-card.component';
 import { Post } from '../../../shared/models/post.model';
 
 @Component({
   selector: 'app-drafts',
   standalone: true,
-  imports: [NgFor, NgIf, PostCardComponent, RouterLink],
+  imports: [PostCardComponent, RouterLink],
   template: `
     <div class="page-header">
-      <h4>My Drafts</h4>
-      <a routerLink="/writer/create" class="button">New Post</a>
+      <div>
+        <h4>Meus rascunhos</h4>
+        <p class="hint">Posts salvos sem publicar. Publique em <a routerLink="/editor/posts">Posts</a>.</p>
+      </div>
+      <a routerLink="/writer/create" class="button button-primary">Novo post</a>
     </div>
 
-    <div class="posts-grid" *ngIf="drafts.length; else empty">
-      <app-post-card *ngFor="let post of drafts" [post]="post"></app-post-card>
-    </div>
+    @if (error()) {
+      <p class="error-text">{{ error() }}</p>
+    }
 
-    <ng-template #empty>
-      <p class="empty-text">No drafts yet.</p>
-    </ng-template>
+    @if (drafts().length) {
+      <div class="posts-grid">
+        @for (post of drafts(); track post.id) {
+          <app-post-card [post]="post" />
+        }
+      </div>
+    } @else if (!loading()) {
+      <p class="empty-text">Nenhum rascunho ainda.</p>
+    }
   `,
   styles: [`
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 2rem; margin-bottom: 2.4rem; flex-wrap: wrap; }
+    .page-header h4 { margin-bottom: 0.4rem; }
+    .page-header .button { margin: 0; }
+    .hint { color: var(--color-muted); margin: 0; }
     .posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2rem; }
   `]
 })
 export class DraftsComponent implements OnInit {
-  drafts: Post[] = [];
-  constructor(private postService: PostService) {}
+  protected readonly drafts = signal<Post[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly error = signal('');
+
+  constructor(private postEditor: PostEditorService) {}
+
   ngOnInit(): void {
-    this.postService.getDrafts().subscribe(drafts => this.drafts = drafts);
+    this.postEditor.viewDrafts().subscribe({
+      next: drafts => { this.drafts.set(drafts); this.loading.set(false); },
+      error: () => { this.error.set('Não foi possível carregar os rascunhos.'); this.loading.set(false); }
+    });
   }
 }

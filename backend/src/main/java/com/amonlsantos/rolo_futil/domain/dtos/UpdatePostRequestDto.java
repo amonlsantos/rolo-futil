@@ -1,6 +1,5 @@
 package com.amonlsantos.rolo_futil.domain.dtos;
 
-import com.amonlsantos.rolo_futil.domain.PostStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -37,6 +36,4 @@ public class UpdatePostRequestDto {
     @Size(max = 10, message = "Maximum {max} tags allowed")
     private Set<UUID> tagIds = new HashSet<>();
 
-    @NotNull(message = "Status is required")
-    private PostStatus status;
 }
