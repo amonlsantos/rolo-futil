@@ -5,17 +5,90 @@
   box-sizing: border-box;
 }
 
-html {
-  --color: #8c76f9;
-  --color-body: #c2c0ce;
-  --color-heading: #d3d1db;
-  --color-display: #e3e2e9;
-  --bg-primary: #0e0d11;
-  --bg-secondary: #1c1b22;
-  --bg-tertiary: #383645;
+/* =========================================================================
+   Paleta da marca: as 3 cores base. Todo o resto é derivado delas.
+   Para ajustar o visual do site, mude só estas três.
+   ========================================================================= */
+:root {
+  --brand-purple: #8c76f9;  /* roxo da marca */
+  --brand-dark:   #111111;  /* escuro principal (preto cinema) */
+  --brand-light:  #f5f0e6;  /* branco principal (creme) */
 
+  /* Roxo escurecido: usado em botões (texto creme com bom contraste) e
+     como cor de link no tema claro (roxo puro fica fraco sobre o creme). */
+  --brand-purple-strong:   color-mix(in srgb, var(--brand-purple) 74%, var(--brand-dark));
+  --brand-purple-stronger: color-mix(in srgb, var(--brand-purple) 60%, var(--brand-dark));
+
+  /* Cores de estado (independem do tema) */
+  --badge-text: var(--brand-dark);
+  --badge-draft-bg: #f6e3b4;
+  --badge-published-bg: #cfe8cf;
+  --draft-accent: #e0a040;
+}
+
+/* -------------------------------------------------------------------------
+   Tokens semânticos — os componentes usam SÓ estes, nunca as cores brand.
+   --bg-primary     fundo da página
+   --bg-secondary   superfícies (navbar, cards, inputs)
+   --bg-tertiary    bordas e divisores
+   --color-display  texto de maior destaque (logo, hover)
+   --color-heading  títulos
+   --color-body     texto corrido
+   --color-muted    texto secundário
+   --color          destaque/links (roxo)
+   --color-hover    hover de destaque
+   --accent-bg / --accent-bg-hover / --on-accent   botão primário
+   --danger / --danger-bg / --danger-bg-hover      erros e ações destrutivas
+   ------------------------------------------------------------------------- */
+
+/* Tema escuro (padrão) */
+html {
+  --bg-primary:   var(--brand-dark);
+  --bg-secondary: color-mix(in srgb, var(--brand-light) 6%, var(--brand-dark));
+  --bg-tertiary:  color-mix(in srgb, var(--brand-light) 16%, var(--brand-dark));
+
+  --color-display: var(--brand-light);
+  --color-heading: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark));
+  --color-body:    color-mix(in srgb, var(--brand-light) 80%, var(--brand-dark));
+  --color-muted:   color-mix(in srgb, var(--brand-light) 55%, var(--brand-dark));
+
+  --color:       var(--brand-purple);
+  --color-hover: color-mix(in srgb, var(--brand-purple) 85%, var(--brand-dark));
+
+  --accent-bg:       var(--brand-purple-strong);
+  --accent-bg-hover: var(--brand-purple-stronger);
+  --on-accent:       var(--brand-light);
+
+  --danger:          #f07167;
+  --danger-bg:       #c62828;
+  --danger-bg-hover: #a51f1f;
+
+  color-scheme: dark;
   background-color: var(--bg-primary);
   color: var(--color-body);
+}
+
+/* Tema claro */
+html[data-theme="light"] {
+  --bg-primary:   var(--brand-light);
+  --bg-secondary: color-mix(in srgb, #ffffff 70%, var(--brand-light));
+  --bg-tertiary:  color-mix(in srgb, var(--brand-dark) 15%, var(--brand-light));
+
+  --color-display: var(--brand-dark);
+  --color-heading: color-mix(in srgb, var(--brand-dark) 92%, var(--brand-light));
+  --color-body:    color-mix(in srgb, var(--brand-dark) 80%, var(--brand-light));
+  --color-muted:   color-mix(in srgb, var(--brand-dark) 62%, var(--brand-light));
+
+  --color:       var(--brand-purple-strong);
+  --color-hover: var(--brand-purple-stronger);
+
+  --danger: #b3261e;
+
+  color-scheme: light;
+}
+
+html, body, .navbar, .card, input, textarea, select {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 body {
@@ -30,7 +103,7 @@ a {
 }
 
 a:hover {
-  opacity: 0.8;
+  color: var(--color-hover);
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -38,7 +111,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .navbar {
-  background-color: var(--bg-secondary);
+  background-color: var(--bg-primary);
   border-bottom: 1px solid var(--bg-tertiary);
   padding: 1rem 0;
 }
@@ -50,9 +123,59 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .navbar .brand {
+  display: inline-flex;
+  align-items: center;
+  height: 5.6rem;
   color: var(--color-display);
-  font-size: 1.5rem;
-  font-weight: 700;
+}
+
+.navbar .brand app-logo {
+  height: 100%;
+}
+
+.navbar .brand:hover {
+  color: var(--color-hover);
+  opacity: 1;
+}
+
+/* Botão de tema preso no canto direito do navbar, fora do .container */
+.navbar {
+  position: relative;
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 50%;
+  right: 2rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--bg-tertiary);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-body);
+  cursor: pointer;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus {
+  color: var(--color-hover);
+  border-color: var(--color-hover);
+}
+
+.theme-toggle svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .nav-links {
@@ -70,37 +193,103 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--color);
 }
 
-.nav-links a:hover {
+.nav-links a.active:hover {
+  color: var(--color-hover);
+}
+
+.nav-links a:not(.active):hover {
   color: var(--color-display);
 }
 
+/* Botões secundários (padrão do Skeleton) */
+.button,
+button,
+input[type="submit"],
+input[type="button"],
+input[type="reset"] {
+  color: var(--color-body);
+  border-color: var(--bg-tertiary);
+}
+
+.button:hover,
+button:hover,
+input[type="submit"]:hover,
+input[type="button"]:hover,
+input[type="reset"]:hover,
+.button:focus,
+button:focus {
+  color: var(--color-display);
+  border-color: var(--color-hover);
+}
+
 .button-primary,
+.button.button-primary,
 button.button-primary,
 input[type="submit"].button-primary,
 input[type="button"].button-primary {
-  background-color: var(--color);
-  border-color: var(--color);
-  color: #fff;
+  background-color: var(--accent-bg);
+  border-color: var(--accent-bg);
+  color: var(--on-accent);
 }
 
 .button-primary:hover,
+.button.button-primary:hover,
+.button.button-primary:focus,
 button.button-primary:hover,
 input[type="submit"].button-primary:hover,
 input[type="button"].button-primary:hover,
-.button:hover {
-  background-color: #6b52e8;
-  border-color: #6b52e8;
-  color: #fff;
+.button-primary:focus,
+button.button-primary:focus,
+input[type="submit"].button-primary:focus {
+  background-color: var(--accent-bg-hover);
+  border-color: var(--accent-bg-hover);
+  color: var(--on-accent);
 }
 
-input, textarea, select {
+/* Campos de formulário. Os seletores [type] precisam estar aqui porque o
+   Skeleton usa input[type="email"] etc. com background #fff, que é mais
+   específico que um simples "input" e venceria no tema escuro. */
+input[type="email"],
+input[type="number"],
+input[type="search"],
+input[type="text"],
+input[type="tel"],
+input[type="url"],
+input[type="password"],
+input:not([type]),
+textarea,
+select {
   background-color: var(--bg-secondary);
   border-color: var(--bg-tertiary);
   color: var(--color-body);
 }
 
-input:focus, textarea:focus, select:focus {
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+input[type="email"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+input[type="text"]:focus,
+input[type="tel"]:focus,
+input[type="url"]:focus,
+input[type="password"]:focus,
+input:not([type]):focus,
+textarea:focus,
+select:focus {
   border-color: var(--color);
+}
+
+/* Autofill do Chrome/Edge pinta o campo de claro: cobre com a cor do tema */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-body);
+  box-shadow: 0 0 0 1000px var(--bg-secondary) inset;
+  caret-color: var(--color-body);
 }
 
 .card {
@@ -115,12 +304,12 @@ input:focus, textarea:focus, select:focus {
 
 .empty-text {
   text-align: center;
-  color: #999;
+  color: var(--color-muted);
   padding: 3rem 0;
 }
 
 .error-text {
-  color: #d32f2f;
+  color: var(--danger);
   text-align: center;
   margin-bottom: 1rem;
 }
@@ -131,16 +320,122 @@ input:focus, textarea:focus, select:focus {
 }
 
 .button-danger {
-  background-color: #d32f2f;
-  border-color: #d32f2f;
+  background-color: var(--danger-bg);
+  border-color: var(--danger-bg);
   color: #fff;
 }
 
-.button-danger:hover {
-  background-color: #b71c1c;
-  border-color: #b71c1c;
+.button-danger:hover,
+.button-danger:focus {
+  background-color: var(--danger-bg-hover);
+  border-color: var(--danger-bg-hover);
+  color: #fff;
 }
 
 .section {
   margin-top: 3rem;
 }
+
+/* Auth forms (login / register) */
+.auth-page {
+  display: flex;
+  justify-content: center;
+  padding: 4rem 0 6rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 44rem;
+  padding: 4rem 3.6rem 3.2rem;
+  margin-bottom: 0;
+}
+
+.auth-title {
+  text-align: center;
+  margin-bottom: 3.2rem;
+}
+
+.form-field {
+  margin-bottom: 2rem;
+}
+
+.form-field label {
+  margin-bottom: 0.8rem;
+}
+
+.form-field input,
+.form-field textarea,
+.form-field select {
+  height: 4.4rem;
+  padding: 0 1.2rem;
+  margin-bottom: 0;
+}
+
+/* Textarea cresce com as linhas (rows) e pode ser redimensionada na vertical */
+.form-field textarea {
+  height: auto;
+  min-height: 16rem;
+  padding: 1.2rem;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.form-actions {
+  margin-top: 3.2rem;
+}
+
+.form-actions input[type="submit"],
+.form-actions button {
+  height: 4.6rem;
+  line-height: 4.6rem;
+  margin-bottom: 0;
+}
+
+.auth-error {
+  margin: -0.4rem 0 0;
+}
+
+.auth-footer {
+  text-align: center;
+  margin: 2.8rem 0 0;
+  padding-top: 2.4rem;
+  border-top: 1px solid var(--bg-tertiary);
+}
+
+@media (max-width: 550px) {
+  .auth-page { padding: 2rem 0 4rem; }
+  .auth-card { padding: 3rem 2rem 2.4rem; }
+}
+
+/* Telas estreitas: o .container ocupa quase toda a largura, então reservamos
+   espaço à direita para o botão de tema não ficar por cima dos links. */
+@media (max-width: 750px) {
+  .navbar .container {
+    width: auto;
+    margin-left: 0;
+    margin-right: 6rem;
+    padding-left: 2rem;
+    padding-right: 0;
+  }
+}
+
+/* Layout da página: navbar em cima e <main> ocupando o resto da altura da tela.
+   Páginas que querem centralizar o conteúdo (ex.: home) usam flex: 1 dentro do main. */
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 3rem; /* mesmo valor do margin-top de .section: espaço simétrico */
+}
+
+/* Rodapé: crédito do TMDB (exigido pelos termos da API) */
+.app-footer { padding: 2rem 0 2.4rem; border-top: 1px solid var(--bg-tertiary); font-size: 1.2rem; color: var(--color-muted); }
+.app-footer p { margin: 0; }
+.app-footer a { color: var(--color-muted); text-decoration: underline; }
