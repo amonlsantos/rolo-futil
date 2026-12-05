@@ -1,0 +1,37 @@
+# Render Blueprint: backend do rolo futil (ver DEPLOY.md).
+# Render → New → Blueprint → escolha este repositório. As variáveis com "sync: false" são pedidas
+# na tela de criação: copie os valores do .env.prod (nunca coloque valores neste arquivo).
+services:
+  - type: web
+    name: rolo-futil-api
+    runtime: docker
+    plan: free
+    # Região do Render mais próxima do Brasil; o Neon deve ficar na mesma (AWS us-east-1)
+    region: virginia
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/categories
+    autoDeployTrigger: commit
+    envVars:
+      # 512 MB no plano grátis: limita a heap para sobrar memória para o resto da JVM
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=65 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Djava.awt.headless=true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: TMDB_API_KEY
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        value: rolo-futil-media

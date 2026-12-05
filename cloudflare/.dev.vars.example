@@ -1,0 +1,2 @@
+# Copie para .dev.vars: valores usados pelo `npm run dev` (wrangler dev)
+API_ORIGIN=http://localhost:8080

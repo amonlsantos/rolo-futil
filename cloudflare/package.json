@@ -1,0 +1,16 @@
+{
+  "name": "rolo-futil-edge",
+  "private": true,
+  "description": "Worker da Cloudflare: serve o Angular, /api -> backend (Render), /media -> R2",
+  "scripts": {
+    "build:front": "npm --prefix ../frontend run build",
+    "dev": "wrangler dev",
+    "deploy": "npm run build:front && wrangler deploy",
+    "types": "wrangler types",
+    "postinstall": "wrangler types"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "wrangler": "^4.171.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rolo-futil",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    // saída do `ng build` (npm run build:front)
+    "directory": "../frontend/dist/frontend/browser",
+    "binding": "ASSETS",
+    // rotas do Angular (/posts, /posts/123...) recebem o index.html
+    "not_found_handling": "single-page-application",
+    // estes caminhos passam pelo código do Worker antes dos arquivos estáticos
+    "run_worker_first": ["/api/*", "/media/*"]
+  },
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "rolo-futil-media" }
+  ],
+  "vars": {
+    // URL do backend no Render (sem barra no fim). No dev local vem do arquivo .dev.vars.
+    "API_ORIGIN": "https://TROQUE-PELA-URL-DO-RENDER.onrender.com"
+  },
+  "observability": { "enabled": true }
+}
