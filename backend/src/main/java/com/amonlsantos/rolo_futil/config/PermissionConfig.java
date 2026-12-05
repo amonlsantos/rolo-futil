@@ -15,19 +15,14 @@ public class PermissionConfig {
     private static final Map<UserRole, List<Permission>> ROLE_PERMISSIONS = new EnumMap<>(UserRole.class);
 
     static {
-        ROLE_PERMISSIONS.put(WRITER, List.of(
-                POST_CREATE,
-                POST_EDIT_OWN,
-                POST_VIEW_DRAFTS
-        ));
-
         ROLE_PERMISSIONS.put(EDITOR, List.of(
                 POST_CREATE,
                 POST_EDIT_OWN,
                 POST_EDIT_ANY,
                 POST_VIEW_DRAFTS,
                 POST_PUBLISH,
-                POST_DELETE
+                POST_DELETE,
+                TAXONOMY_MANAGE
         ));
 
         ROLE_PERMISSIONS.put(ADMIN, List.of(
@@ -37,7 +32,8 @@ public class PermissionConfig {
                 POST_VIEW_DRAFTS,
                 POST_PUBLISH,
                 POST_DELETE,
-                USER_ROLE_MANAGE
+                USER_ROLE_MANAGE,
+                TAXONOMY_MANAGE
         ));
     }
 

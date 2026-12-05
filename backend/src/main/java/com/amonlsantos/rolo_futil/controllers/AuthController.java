@@ -6,7 +6,6 @@ import com.amonlsantos.rolo_futil.domain.dtos.RegisterRequest;
 import com.amonlsantos.rolo_futil.services.AuthenticationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,18 +19,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest loginRequest) {
-        UserDetails userDetails = authenticationService.authenticate(loginRequest.getEmail(), loginRequest.getPassword());
-
-        String tokenValue = authenticationService.generateToken(userDetails);
-        long A_DAY_IN_SECONDS = 86400;
-        AuthResponse authResponse = AuthResponse.builder()
-                .token(tokenValue)
-                .expiresIn(A_DAY_IN_SECONDS)
-                .roles(java.util.List.of())
-                .permissions(java.util.List.of())
-                .build();
-
-        return ResponseEntity.ok(authResponse);
+        return ResponseEntity.ok(authenticationService.login(loginRequest));
     }
 
     @PostMapping("/register")

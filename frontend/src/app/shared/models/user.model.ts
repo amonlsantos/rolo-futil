@@ -24,8 +24,16 @@ export interface RegisterRequest {
 export interface AuthResponse {
   token: string;
   expiresIn: number;
-  roles: UserRole[];
   permissions: Permission[];
+}
+
+/** Usuário na tela de admin (só admins recebem isso da API). */
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  roles: UserRole[];
 }
 
 export interface UserRoleAssignment {

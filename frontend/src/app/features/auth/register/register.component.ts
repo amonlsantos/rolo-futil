@@ -10,36 +10,33 @@ import { NgIf } from '@angular/common';
   standalone: true,
   imports: [FormsModule, NgIf, RouterLink],
   template: `
-    <div class="row section">
-      <div class="six columns offset-by-three card">
-        <h4 class="text-center login-title">Criar Conta</h4>
+    <div class="auth-page">
+      <div class="card auth-card">
+        <h4 class="auth-title">Criar Conta</h4>
         <form #registerForm="ngForm" (ngSubmit)="onSubmit()">
-          <div class="row">
+          <div class="form-field">
             <label for="name">Nome</label>
             <input id="name" name="name" type="text" class="u-full-width" [(ngModel)]="request.name" required placeholder="Seu nome">
           </div>
-          <div class="row">
+          <div class="form-field">
             <label for="email">Email</label>
             <input id="email" name="email" type="email" class="u-full-width" [(ngModel)]="request.email" required placeholder="your@email.com">
           </div>
-          <div class="row">
+          <div class="form-field">
             <label for="password">Senha</label>
             <input id="password" name="password" type="password" class="u-full-width" [(ngModel)]="request.password" required placeholder="password" minlength="6">
           </div>
-          <p *ngIf="error" class="error-text">{{ error }}</p>
-          <div class="row">
+          <p *ngIf="error" class="error-text auth-error">{{ error }}</p>
+          <div class="form-actions">
             <input type="submit" class="button-primary u-full-width" value="Criar Conta" [disabled]="loading">
           </div>
         </form>
-        <p class="text-center" style="margin-top: 1.5rem;">
+        <p class="auth-footer">
           Já tem conta? <a routerLink="/login">Login</a>
         </p>
       </div>
     </div>
   `,
-  styles: [`
-    .login-title { margin-bottom: 2rem; }
-  `]
 })
 export class RegisterComponent {
   request: RegisterRequest = { name: '', email: '', password: '' };

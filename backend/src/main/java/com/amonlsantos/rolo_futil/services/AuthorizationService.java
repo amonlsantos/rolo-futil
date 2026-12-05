@@ -10,6 +10,8 @@ public interface AuthorizationService {
 
     List<UserRole> getUserRoles(UUID userId);
 
+    List<Permission> getUserPermissions(UUID userId);
+
     boolean hasPermission(UUID userId, Permission permission);
 
     boolean hasRole(UUID userId, UserRole role);

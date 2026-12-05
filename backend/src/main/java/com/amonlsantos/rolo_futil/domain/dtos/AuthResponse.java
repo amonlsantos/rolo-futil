@@ -1,7 +1,6 @@
 package com.amonlsantos.rolo_futil.domain.dtos;
 
 import com.amonlsantos.rolo_futil.domain.Permission;
-import com.amonlsantos.rolo_futil.domain.UserRole;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,6 +15,5 @@ import java.util.List;
 public class AuthResponse {
     private String token;
     private long expiresIn;
-    private List<UserRole> roles;
     private List<Permission> permissions;
 }

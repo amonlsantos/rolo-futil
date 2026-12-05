@@ -1,10 +1,13 @@
 package com.amonlsantos.rolo_futil.services.impl;
 
 import com.amonlsantos.rolo_futil.domain.dtos.AuthResponse;
+import com.amonlsantos.rolo_futil.domain.dtos.LoginRequest;
 import com.amonlsantos.rolo_futil.domain.dtos.RegisterRequest;
 import com.amonlsantos.rolo_futil.domain.entities.User;
 import com.amonlsantos.rolo_futil.repositories.UserRepository;
+import com.amonlsantos.rolo_futil.security.BlogUserDetails;
 import com.amonlsantos.rolo_futil.services.AuthenticationService;
+import com.amonlsantos.rolo_futil.services.AuthorizationService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -21,7 +24,7 @@ import java.security.Key;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 
 @Service
@@ -31,6 +34,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final UserDetailsService userDetailsService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthorizationService authorizationService;
     private final Long jwtExpirationInMilliSeconds = 864000000L;
 
     @Value("${jwt.secret}")
@@ -62,6 +66,12 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     }
 
     @Override
+    public AuthResponse login(LoginRequest request) {
+        UserDetails userDetails = authenticate(request.getEmail(), request.getPassword());
+        return buildAuthResponse(userDetails);
+    }
+
+    @Override
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new IllegalArgumentException("Email already registered");
@@ -76,13 +86,15 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         userRepository.save(user);
 
         UserDetails userDetails = authenticate(request.getEmail(), request.getPassword());
-        String token = generateToken(userDetails);
+        return buildAuthResponse(userDetails);
+    }
 
+    private AuthResponse buildAuthResponse(UserDetails userDetails) {
+        UUID userId = ((BlogUserDetails) userDetails).getId();
         return AuthResponse.builder()
-                .token(token)
+                .token(generateToken(userDetails))
                 .expiresIn(jwtExpirationInMilliSeconds / 1000)
-                .roles(List.of())
-                .permissions(List.of())
+                .permissions(authorizationService.getUserPermissions(userId))
                 .build();
     }
 

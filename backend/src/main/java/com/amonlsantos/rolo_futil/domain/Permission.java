@@ -7,5 +7,7 @@ public enum Permission {
     POST_DELETE,
     POST_PUBLISH,
     POST_VIEW_DRAFTS,
-    USER_ROLE_MANAGE
+    USER_ROLE_MANAGE,
+    /** Criar/excluir tags e categorias */
+    TAXONOMY_MANAGE
 }

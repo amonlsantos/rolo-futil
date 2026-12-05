@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/auth/auth.guard';
-import { RoleGuard } from './core/auth/role.guard';
-import { UserRole } from './shared/models/user-role.enum';
+import { PermissionGuard } from './core/auth/permission.guard';
+import { Permission } from './shared/models/permission.enum';
 
 export const routes: Routes = [
   {
@@ -10,9 +10,19 @@ export const routes: Routes = [
       import('./features/public/home/home.component').then(m => m.HomeComponent)
   },
   {
+    path: 'posts',
+    loadComponent: () =>
+      import('./features/public/post-list/post-list.component').then(m => m.PostListComponent)
+  },
+  {
     path: 'posts/:id',
     loadComponent: () =>
       import('./features/public/post-detail/post-detail.component').then(m => m.PostDetailComponent)
+  },
+  {
+    path: 'sobre',
+    loadComponent: () =>
+      import('./features/public/about/about.component').then(m => m.AboutComponent)
   },
   {
     path: 'login',
@@ -26,29 +36,36 @@ export const routes: Routes = [
   },
   {
     path: 'writer/drafts',
-    canActivate: [AuthGuard, RoleGuard],
-    data: { role: UserRole.WRITER },
+    canActivate: [AuthGuard, PermissionGuard],
+    data: { permission: Permission.POST_CREATE },
     loadComponent: () =>
       import('./features/writer/drafts/drafts.component').then(m => m.DraftsComponent)
   },
   {
     path: 'writer/create',
-    canActivate: [AuthGuard, RoleGuard],
-    data: { role: UserRole.WRITER },
+    canActivate: [AuthGuard, PermissionGuard],
+    data: { permission: Permission.POST_CREATE },
     loadComponent: () =>
       import('./features/writer/create-post/create-post.component').then(m => m.CreatePostComponent)
   },
   {
     path: 'editor/posts',
-    canActivate: [AuthGuard, RoleGuard],
-    data: { role: UserRole.EDITOR },
+    canActivate: [AuthGuard, PermissionGuard],
+    data: { permission: Permission.POST_PUBLISH },
     loadComponent: () =>
       import('./features/editor/all-posts/all-posts.component').then(m => m.AllPostsComponent)
   },
   {
+    path: 'editor/tags',
+    canActivate: [AuthGuard, PermissionGuard],
+    data: { permission: Permission.TAXONOMY_MANAGE },
+    loadComponent: () =>
+      import('./features/editor/taxonomy/taxonomy.component').then(m => m.TaxonomyComponent)
+  },
+  {
     path: 'admin/users',
-    canActivate: [AuthGuard, RoleGuard],
-    data: { role: UserRole.ADMIN },
+    canActivate: [AuthGuard, PermissionGuard],
+    data: { permission: Permission.USER_ROLE_MANAGE },
     loadComponent: () =>
       import('./features/admin/user-management/user-management.component').then(m => m.UserManagementComponent)
   },

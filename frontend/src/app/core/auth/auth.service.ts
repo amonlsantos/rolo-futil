@@ -3,20 +3,24 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { jwtDecode } from 'jwt-decode';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, LoginRequest, RegisterRequest, UserRoleAssignment } from '../../shared/models/user.model';
-import { UserRole } from '../../shared/models/user-role.enum';
+import { AuthResponse, LoginRequest, RegisterRequest } from '../../shared/models/user.model';
 import { Permission } from '../../shared/models/permission.enum';
 
+const TOKEN_KEY = 'token';
+const PERMISSIONS_KEY = 'permissions';
+
+/**
+ * Sessão do usuário. O front só conhece PERMISSÕES (o que pode fazer), nunca os nomes das roles.
+ * Elas servem apenas para mostrar/esconder telas: quem autoriza de verdade é o backend.
+ */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly apiUrl = `${environment.apiUrl}/auth`;
 
   private tokenSubject = new BehaviorSubject<string | null>(null);
-  private rolesSubject = new BehaviorSubject<UserRole[]>([]);
   private permissionsSubject = new BehaviorSubject<Permission[]>([]);
 
   token$ = this.tokenSubject.asObservable();
-  roles$ = this.rolesSubject.asObservable();
   permissions$ = this.permissionsSubject.asObservable();
 
   constructor(private http: HttpClient) {
@@ -36,9 +40,11 @@ export class AuthService {
   }
 
   logout(): void {
-    localStorage.clear();
+    // Remove só a sessão (não usar localStorage.clear(): apagaria a preferência de tema)
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(PERMISSIONS_KEY);
+    localStorage.removeItem('roles'); // chave antiga, de versões anteriores
     this.tokenSubject.next(null);
-    this.rolesSubject.next([]);
     this.permissionsSubject.next([]);
   }
 
@@ -61,40 +67,31 @@ export class AuthService {
     return this.permissionsSubject.value.includes(permission);
   }
 
-  hasRole(role: UserRole): boolean {
-    return this.rolesSubject.value.includes(role);
-  }
-
-  hasAnyRole(roles: UserRole[]): boolean {
-    return roles.some(r => this.hasRole(r));
+  hasAnyPermission(permissions: Permission[]): boolean {
+    return permissions.some(p => this.hasPermission(p));
   }
 
   private saveSession(res: AuthResponse): void {
-    localStorage.setItem('token', res.token);
-    localStorage.setItem('roles', JSON.stringify(res.roles));
-    localStorage.setItem('permissions', JSON.stringify(res.permissions));
+    localStorage.setItem(TOKEN_KEY, res.token);
+    localStorage.setItem(PERMISSIONS_KEY, JSON.stringify(res.permissions ?? []));
+    localStorage.removeItem('roles');
     this.tokenSubject.next(res.token);
-    this.rolesSubject.next(res.roles);
-    this.permissionsSubject.next(res.permissions);
+    this.permissionsSubject.next(res.permissions ?? []);
   }
 
   private loadFromStorage(): void {
-    const token = localStorage.getItem('token');
-    if (token) {
-      try {
-        const decoded: any = jwtDecode(token);
-        if (decoded.exp * 1000 > Date.now()) {
-          this.tokenSubject.next(token);
-          const roles = JSON.parse(localStorage.getItem('roles') || '[]');
-          const permissions = JSON.parse(localStorage.getItem('permissions') || '[]');
-          this.rolesSubject.next(roles);
-          this.permissionsSubject.next(permissions);
-        } else {
-          this.logout();
-        }
-      } catch {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+    try {
+      const decoded: any = jwtDecode(token);
+      if (decoded.exp * 1000 > Date.now()) {
+        this.tokenSubject.next(token);
+        this.permissionsSubject.next(JSON.parse(localStorage.getItem(PERMISSIONS_KEY) || '[]'));
+      } else {
         this.logout();
       }
+    } catch {
+      this.logout();
     }
   }
 }

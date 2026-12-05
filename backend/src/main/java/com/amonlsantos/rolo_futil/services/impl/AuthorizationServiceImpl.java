@@ -10,9 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -29,12 +27,17 @@ public class AuthorizationServiceImpl implements AuthorizationService {
     }
 
     @Override
-    public boolean hasPermission(UUID userId, Permission permission) {
-        Set<Permission> userPermissions = getUserRoles(userId).stream()
+    public List<Permission> getUserPermissions(UUID userId) {
+        return getUserRoles(userId).stream()
                 .flatMap(role -> PermissionConfig.getPermissions(role).stream())
-                .collect(Collectors.toSet());
+                .distinct()
+                .sorted()
+                .toList();
+    }
 
-        return userPermissions.contains(permission);
+    @Override
+    public boolean hasPermission(UUID userId, Permission permission) {
+        return getUserPermissions(userId).contains(permission);
     }
 
     @Override
