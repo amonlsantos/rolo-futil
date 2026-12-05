@@ -1,21 +1,29 @@
 package com.amonlsantos.rolo_futil.services.impl;
 
 import com.amonlsantos.rolo_futil.domain.CreatePostRequest;
+import com.amonlsantos.rolo_futil.domain.PostSearch;
 import com.amonlsantos.rolo_futil.domain.PostStatus;
 import com.amonlsantos.rolo_futil.domain.UpdatePostRequest;
 import com.amonlsantos.rolo_futil.domain.entities.Category;
+import com.amonlsantos.rolo_futil.domain.entities.Counter;
 import com.amonlsantos.rolo_futil.domain.entities.Post;
 import com.amonlsantos.rolo_futil.domain.entities.Tag;
 import com.amonlsantos.rolo_futil.domain.entities.User;
+import com.amonlsantos.rolo_futil.repositories.CounterRepository;
 import com.amonlsantos.rolo_futil.repositories.PostRepository;
+import com.amonlsantos.rolo_futil.repositories.PostSpecifications;
 import com.amonlsantos.rolo_futil.services.CategoryService;
 import com.amonlsantos.rolo_futil.services.PostService;
 import com.amonlsantos.rolo_futil.services.TagService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,7 +34,13 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PostServiceImpl implements PostService {
 
+    private static final String POST_SEQUENCE = "post_sequence";
+
+    public static final int MAX_PAGE_SIZE = 48;
+    private static final int MAX_FILTER_IDS = 20;
+
     private final PostRepository postRepository;
+    private final CounterRepository counterRepository;
     private final CategoryService categoryService;
     private final TagService tagService;
 
@@ -38,39 +52,27 @@ public class PostServiceImpl implements PostService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Post> getAllPosts(UUID categoryId, UUID tagId) {
-        if (categoryId != null && tagId != null) {
-            Category category = categoryService.getCategoryById(categoryId);
-            Tag tag = tagService.getTagById(tagId);
-            return postRepository.findAllByStatusAndCategoryAndTagsContaining(
-                    PostStatus.PUBLISHED,
-                    category,
-                    tag
-            );
+    public Page<Post> searchPublished(PostSearch search, int page, int size, boolean oldestFirst) {
+        if (page < 0) throw new IllegalArgumentException("page deve ser 0 ou maior");
+        if (size < 1 || size > MAX_PAGE_SIZE) throw new IllegalArgumentException("size deve ficar entre 1 e " + MAX_PAGE_SIZE);
+        if (search.categoryIds().size() > MAX_FILTER_IDS || search.tagIds().size() > MAX_FILTER_IDS) {
+            throw new IllegalArgumentException("No máximo " + MAX_FILTER_IDS + " categorias e " + MAX_FILTER_IDS + " tags por busca");
         }
-
-        if (categoryId != null) {
-            Category category = categoryService.getCategoryById(categoryId);
-            return postRepository.findAllByStatusAndCategory(
-                    PostStatus.PUBLISHED,
-                    category
-            );
+        if (search.from() != null && search.to() != null && search.from().isAfter(search.to())) {
+            throw new IllegalArgumentException("A data inicial deve ser anterior ou igual à final");
         }
-
-        if (tagId != null) {
-            Tag tag = tagService.getTagById(tagId);
-            return postRepository.findAllByStatusAndTagsContaining(
-                    PostStatus.PUBLISHED,
-                    tag
-            );
-        }
-
-        return postRepository.findAllByStatus(PostStatus.PUBLISHED);
+        Sort sort = Sort.by(oldestFirst ? Sort.Direction.ASC : Sort.Direction.DESC, "sequenceNumber");
+        return postRepository.findAll(PostSpecifications.publishedMatching(search), PageRequest.of(page, size, sort));
     }
 
     @Override
     public List<Post> getDraftPosts(User user) {
-        return postRepository.findAllByAuthorAndStatus(user, PostStatus.DRAFT);
+        return postRepository.findAllByAuthorAndStatusOrderByUpdatedAtDesc(user, PostStatus.DRAFT);
+    }
+
+    @Override
+    public List<Post> getAllDraftPosts() {
+        return postRepository.findAllByStatusOrderByUpdatedAtDesc(PostStatus.DRAFT);
     }
 
     @Override
@@ -79,7 +81,7 @@ public class PostServiceImpl implements PostService {
         Post newPost = new Post();
         newPost.setTitle(createPostRequest.getTitle());
         newPost.setContent(createPostRequest.getContent());
-        newPost.setStatus(createPostRequest.getStatus());
+        newPost.setStatus(PostStatus.DRAFT); // publicar só via publishPost
         newPost.setAuthor(user);
 
         Category category = categoryService.getCategoryById(createPostRequest.getCategoryId());
@@ -95,13 +97,10 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public Post updatePost(UUID id, UpdatePostRequest updatePostRequest) {
-        Post existingPost = postRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Post does not exist with id " + id));
+        Post existingPost = getPost(id);
 
         existingPost.setTitle(updatePostRequest.getTitle());
-        String postContent = updatePostRequest.getContent();
-        existingPost.setContent(postContent);
-        existingPost.setStatus(updatePostRequest.getStatus());
+        existingPost.setContent(updatePostRequest.getContent());
 
         UUID updatePostRequestCategoryId = updatePostRequest.getCategoryId();
         if (!existingPost.getCategory().getId().equals(updatePostRequestCategoryId)) {
@@ -119,6 +118,26 @@ public class PostServiceImpl implements PostService {
         return postRepository.save(existingPost);
     }
 
+    @Override
+    @Transactional
+    public Post publishPost(UUID id) {
+        Post post = getPost(id);
+        if (post.getSequenceNumber() == null) {
+            post.setSequenceNumber(nextSequenceNumber());
+            post.setPublishedAt(LocalDateTime.now());
+        }
+        post.setStatus(PostStatus.PUBLISHED);
+        return postRepository.save(post);
+    }
+
+    @Override
+    @Transactional
+    public Post unpublishPost(UUID id) {
+        Post post = getPost(id);
+        post.setStatus(PostStatus.DRAFT); // mantém sequenceNumber e publishedAt
+        return postRepository.save(post);
+    }
+
     @Transactional
     @Override
     public void deletePost(UUID id) {
@@ -126,4 +145,17 @@ public class PostServiceImpl implements PostService {
         postRepository.delete(post);
     }
 
+    /**
+     * Próximo número de rolo. O contador fica travado até o fim da transação, então duas
+     * publicações simultâneas nunca recebem o mesmo número; e como ele só cresce, números
+     * de posts excluídos não são reaproveitados.
+     */
+    private int nextSequenceNumber() {
+        Counter counter = counterRepository.findForUpdate(POST_SEQUENCE)
+                .orElseGet(() -> counterRepository.saveAndFlush(
+                        new Counter(POST_SEQUENCE, postRepository.findMaxSequenceNumber())));
+        counter.setValue(counter.getValue() + 1);
+        counterRepository.save(counter);
+        return counter.getValue();
+    }
 }

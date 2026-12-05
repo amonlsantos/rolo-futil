@@ -1,25 +1,24 @@
 package com.amonlsantos.rolo_futil.controllers;
 
-
-import com.amonlsantos.rolo_futil.domain.CreatePostRequest;
-import com.amonlsantos.rolo_futil.domain.UpdatePostRequest;
-import com.amonlsantos.rolo_futil.domain.dtos.CreatePostRequestDto;
+import com.amonlsantos.rolo_futil.domain.PostStatus;
 import com.amonlsantos.rolo_futil.domain.dtos.PostDto;
-import com.amonlsantos.rolo_futil.domain.dtos.UpdatePostRequestDto;
+import com.amonlsantos.rolo_futil.domain.PostSearch;
+import com.amonlsantos.rolo_futil.domain.dtos.PageResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import com.amonlsantos.rolo_futil.domain.entities.Post;
-import com.amonlsantos.rolo_futil.domain.entities.User;
 import com.amonlsantos.rolo_futil.mappers.PostMapper;
 import com.amonlsantos.rolo_futil.services.PostService;
-import com.amonlsantos.rolo_futil.services.UserService;
-import jakarta.validation.Valid;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
+/** Leitura pública: só posts publicados. Escrita fica em {@link PostEditorController}. */
 @RestController
 @RequestMapping(path = "/api/v1/posts")
 @RequiredArgsConstructor
@@ -27,59 +26,36 @@ public class PostController {
 
     private final PostService postService;
     private final PostMapper postMapper;
-    private final UserService userService;
 
+    /**
+     * Acervo público, paginado. Ex.: ?page=0&size=12&categoryIds=a,b&tagIds=x,y&from=2026-01-01&to=2026-06-30&sort=oldest
+     * Categorias: qualquer uma. Tags: todas. Datas: dia de publicação, inclusivas.
+     */
     @GetMapping
-    public ResponseEntity<List<PostDto>> getAllPosts(
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) UUID tagId) {
-        List<Post> posts = postService.getAllPosts(categoryId, tagId);
-        List<PostDto> postDtos = posts.stream().map(postMapper::toDto).toList();
-        return ResponseEntity.ok(postDtos);
-    }
-
-    @GetMapping(path = "/drafts")
-    public ResponseEntity<List<PostDto>> getDrafts(@RequestAttribute UUID userId) {
-        User loggedInUser = userService.getUserById(userId);
-        List<Post> draftPosts = postService.getDraftPosts(loggedInUser);
-        List<PostDto> postDtos = draftPosts.stream().map(postMapper::toDto).toList();
-        return ResponseEntity.ok(postDtos);
-    }
-
-    @PostMapping
-    public ResponseEntity<PostDto> createPost(
-            @Valid @RequestBody CreatePostRequestDto createPostRequestDto,
-            @RequestAttribute UUID userId) {
-        User loggedInUser = userService.getUserById(userId);
-        CreatePostRequest createPostRequest = postMapper.toCreatePostRequest(createPostRequestDto);
-        Post createdPost = postService.createPost(loggedInUser, createPostRequest);
-        PostDto createdPostDto = postMapper.toDto(createdPost);
-        return new ResponseEntity<>(createdPostDto, HttpStatus.CREATED);
-    }
-
-    @PutMapping(path = "/{id}")
-    public ResponseEntity<PostDto> updatePost(
-            @PathVariable UUID id,
-            @Valid @RequestBody UpdatePostRequestDto updatePostRequestDto) {
-        UpdatePostRequest updatePostRequest = postMapper.toUpdatePostRequest(updatePostRequestDto);
-        Post updatedPost = postService.updatePost(id, updatePostRequest);
-        PostDto updatedPostDto = postMapper.toDto(updatedPost);
-        return ResponseEntity.ok(updatedPostDto);
+    public ResponseEntity<PageResponse<PostDto>> searchPosts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(required = false) List<UUID> categoryIds,
+            @RequestParam(required = false) List<UUID> tagIds,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "newest") String sort) {
+        boolean oldestFirst = switch (sort) {
+            case "newest" -> false;
+            case "oldest" -> true;
+            default -> throw new IllegalArgumentException("sort deve ser newest ou oldest");
+        };
+        Page<Post> posts = postService.searchPublished(new PostSearch(categoryIds, tagIds, from, to), page, size, oldestFirst);
+        return ResponseEntity.ok(PageResponse.of(posts, postMapper::toDto));
     }
 
     @GetMapping(path = "/{id}")
-    public ResponseEntity<PostDto> getPost(
-            @PathVariable UUID id
-    ) {
+    public ResponseEntity<PostDto> getPost(@PathVariable UUID id) {
         Post post = postService.getPost(id);
-        PostDto postDto = postMapper.toDto(post);
-        return ResponseEntity.ok(postDto);
+        if (post.getStatus() != PostStatus.PUBLISHED) {
+            // Rascunho não existe para o público (mesma resposta de "não encontrado")
+            throw new EntityNotFoundException("Post does not exist with ID " + id);
+        }
+        return ResponseEntity.ok(postMapper.toDto(post));
     }
-
-    @DeleteMapping(path = "/{id}")
-    public ResponseEntity<Void> deletePost(@PathVariable UUID id) {
-        postService.deletePost(id);
-        return ResponseEntity.noContent().build();
-    }
-
 }
